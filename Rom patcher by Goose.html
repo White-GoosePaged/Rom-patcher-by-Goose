@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROM patcher by Goose</title>
+<meta name="description" content="ROM patcher by Goose — simple browser tool to patch IPS and BPS ROM files locally." />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --card-2: #f9fafb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #374151;
+      --accent-hover: #1f2937;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+      --border: #d1d5db;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .brand-logo {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .meta {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #e5e7eb;
+      color: #374151;
+      margin-bottom: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      white-space: pre-line;
+    }
+
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand">
+      <svg class="brand-logo" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="7" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5" />
+        <path d="M11 25V16.5C11 13.46 13.46 11 16.5 11H21.5C23.43 11 25 12.57 25 14.5V16H28.5L25 19.2V23.5C25 26.54 22.54 29 19.5 29H15C12.79 29 11 27.21 11 25Z" fill="#ffffff" stroke="#374151" stroke-width="1.5" stroke-linejoin="round" />
+        <circle cx="17" cy="16.5" r="1.3" fill="#374151" />
+        <path d="M25 15.2L28.5 16L25 17.5" fill="#4b5563" />
+      </svg>
+      <div>
+        <h1 class="brand-title">ROM patcher by Goose</h1>
+        <p class="brand-sub">Local browser ROM patching (.ips, .bps, .xdelta)</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <label for="romInput">1. Original ROM</label>
+        <input id="romInput" type="file" />
+        <div id="romMeta" class="meta">No file selected</div>
+      </div>
+
+      <div class="box">
+        <label for="patchInput">2. Patch file (.ips, .bps, .xdelta)</label>
+        <input id="patchInput" type="file" accept=".ips,.bps,.xdelta,*/*" />
+        <div id="patchMeta" class="meta">No file selected</div>
+      </div>
+    </div>
+
+    <div id="formatBadge" class="badge">Patch format: unknown</div>
+
+    <button id="applyBtn" disabled>Apply patch and download</button>
+
+    <div id="status" class="status">Select an original ROM and a patch file.</div>
+  </div>
+
+  <script>
+    const romInput = document.getElementById("romInput");
+    const patchInput = document.getElementById("patchInput");
+    const romMeta = document.getElementById("romMeta");
+    const patchMeta = document.getElementById("patchMeta");
+    const formatBadge = document.getElementById("formatBadge");
+    const applyBtn = document.getElementById("applyBtn");
+    const statusEl = document.getElementById("status");
+
+    let romFile = null;
+    let patchFile = null;
+    let detectedFormat = null;
+
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function detectPatchFormat(bytes, fileName = "") {
+      const lower = fileName.toLowerCase();
+
+      if (
+        bytes.length >= 5 &&
+        bytes[0] === 0x50 &&
+        bytes[1] === 0x41 &&
+        bytes[2] === 0x54 &&
+        bytes[3] === 0x43 &&
+        bytes[4] === 0x48
+      ) {
+        return "IPS";
+      }
+
+      if (
+        bytes.length >= 4 &&
+        bytes[0] === 0x42 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x53 &&
+        bytes[3] === 0x31
+      ) {
+        return "BPS";
+      }
+
+      if (
+        bytes.length >= 3 &&
+        bytes[0] === 0xD6 &&
+        bytes[1] === 0xC3 &&
+        bytes[2] === 0xC4
+      ) {
+        return "XDELTA";
+      }
+
+      if (lower.endsWith(".ips")) return "IPS";
+      if (lower.endsWith(".bps")) return "BPS";
+      if (lower.endsWith(".xdelta") || lower.endsWith(".vcdiff")) return "XDELTA";
+
+      return null;
+    }
+
+    function setStatus(message, type = "") {
+      statusEl.className = `status ${type}`.trim();
+      statusEl.textContent = message;
+    }
+
+    function updateReadyState() {
+      applyBtn.disabled = !(romFile && patchFile && detectedFormat);
+    }
+
+    romInput.addEventListener("change", () => {
+      romFile = romInput.files[0] || null;
+      romMeta.textContent = romFile
+        ? `${romFile.name} (${formatSize(romFile.size)})`
+        : "No file selected";
+      updateReadyState();
+    });
+
+    patchInput.addEventListener("change", async () => {
+      patchFile = patchInput.files[0] || null;
+      detectedFormat = null;
+
+      if (!patchFile) {
+        patchMeta.textContent = "No file selected";
+        formatBadge.textContent = "Patch format: unknown";
+        updateReadyState();
+        return;
+      }
+
+      patchMeta.textContent = `${patchFile.name} (${formatSize(patchFile.size)})`;
+      const head = new Uint8Array(await patchFile.slice(0, 16).arrayBuffer());
+      detectedFormat = detectPatchFormat(head, patchFile.name);
+
+      if (detectedFormat) {
+        formatBadge.textContent = `Patch format: ${detectedFormat}`;
+        setStatus(`Detected ${detectedFormat} format. Ready to apply.`);
+      } else {
+        formatBadge.textContent = "Patch format: unknown";
+        setStatus("Could not detect patch format (.ips, .bps, .xdelta).", "warn");
+      }
+
+      updateReadyState();
+    });
+
+    function applyIps(romBytes, patchBytes) {
+      const header = String.fromCharCode(...patchBytes.slice(0, 5));
+      if (header !== "PATCH") {
+        throw new Error("Invalid IPS header.");
+      }
+
+      let pos = 5;
+      let out = new Uint8Array(romBytes);
+
+      function ensureCapacity(newSize) {
+        if (newSize <= out.length) return;
+        const expanded = new Uint8Array(newSize);
+        expanded.set(out, 0);
+        out = expanded;
+      }
+
+      while (pos + 3 <= patchBytes.length) {
+        const offsetStr = String.fromCharCode(
+          patchBytes[pos],
+          patchBytes[pos + 1],
+          patchBytes[pos + 2]
+        );
+        pos += 3;
+
+        if (offsetStr === "EOF") {
+          if (pos + 3 === patchBytes.length) {
+            const truncSize =
+              (patchBytes[pos] << 16) |
+              (patchBytes[pos + 1] << 8) |
+              patchBytes[pos + 2];
+            out = out.slice(0, truncSize);
+          }
+          return out;
+        }
+
+        const offset =
+          (patchBytes[pos - 3] << 16) |
+          (patchBytes[pos - 2] << 8) |
+          patchBytes[pos - 1];
+
+        if (pos + 2 > patchBytes.length) {
+          throw new Error("IPS file ended unexpectedly while reading record size.");
+        }
+
+        const size = (patchBytes[pos] << 8) | patchBytes[pos + 1];
+        pos += 2;
+
+        if (size === 0) {
+          if (pos + 3 > patchBytes.length) {
+            throw new Error("IPS file ended unexpectedly while reading RLE block.");
+          }
+          const rleLen = (patchBytes[pos] << 8) | patchBytes[pos + 1];
+          const fillByte = patchBytes[pos + 2];
+          pos += 3;
+
+          ensureCapacity(offset + rleLen);
+          out.fill(fillByte, offset, offset + rleLen);
+        } else {
+          if (pos + size > patchBytes.length) {
+            throw new Error("IPS file ended unexpectedly inside data block.");
+          }
+          ensureCapacity(offset + size);
+          out.set(patchBytes.subarray(pos, pos + size), offset);
+          pos += size;
+        }
+      }
+
+      throw new Error("IPS patch is missing EOF marker.");
+    }
+
+    function readBpsVarUint(bytes, state) {
+      let data = 0;
+      let shift = 1;
+      while (true) {
+        if (state.pos >= bytes.length) {
+          throw new Error("BPS patch ended unexpectedly while reading integer.");
+        }
+        const x = bytes[state.pos++];
+        data += (x & 0x7F) * shift;
+        if (x & 0x80) break;
+        shift <<= 7;
+        data += shift;
+      }
+      return data;
+    }
+
+    function readU32LE(bytes, offset) {
+      return (
+        (bytes[offset]) |
+        (bytes[offset + 1] << 8) |
+        (bytes[offset + 2] << 16) |
+        (bytes[offset + 3] << 24)
+      ) >>> 0;
+    }
+
+    function applyBps(romBytes, patchBytes) {
+      if (patchBytes.length < 16) {
+        throw new Error("BPS file is too short.");
+      }
+
+      const magic = String.fromCharCode(...patchBytes.slice(0, 4));
+      if (magic !== "BPS1") {
+        throw new Error("Invalid BPS1 header.");
+      }
+
+      const patchCrcExpected = readU32LE(patchBytes, patchBytes.length - 4);
+      const patchCrcActual = crc32(patchBytes.subarray(0, patchBytes.length - 4));
+      if (patchCrcExpected !== patchCrcActual) {
+        throw new Error("BPS patch CRC32 checksum mismatch.");
+      }
+
+      const state = { pos: 4 };
+      const sourceSize = readBpsVarUint(patchBytes, state);
+      const targetSize = readBpsVarUint(patchBytes, state);
+      const metadataSize = readBpsVarUint(patchBytes, state);
+
+      if (romBytes.length !== sourceSize) {
+        throw new Error(
+          `Original ROM size (${romBytes.length} B) does not match expected BPS source size (${sourceSize} B).`
+        );
+      }
+
+      state.pos += metadataSize;
+      const footerStart = patchBytes.length - 12;
+      const out = new Uint8Array(targetSize);
+
+      let outPos = 0;
+      let sourceRelOffset = 0;
+      let targetRelOffset = 0;
+
+      while (state.pos < footerStart) {
+        const lengthCmd = readBpsVarUint(patchBytes, state);
+        const action = lengthCmd & 3;
+        const length = (lengthCmd >>> 2) + 1;
+
+        if (action === 0) {
+          for (let i = 0; i < length; i++) {
+            out[outPos] = romBytes[outPos];
+            outPos++;
+          }
+        } else if (action === 1) {
+          if (state.pos + length > footerStart) {
+            throw new Error("BPS TargetRead exceeds patch data bounds.");
+          }
+          out.set(patchBytes.subarray(state.pos, state.pos + length), outPos);
+          state.pos += length;
+          outPos += length;
+        } else if (action === 2) {
+          const offsetCmd = readBpsVarUint(patchBytes, state);
+          const sign = (offsetCmd & 1) ? -1 : 1;
+          sourceRelOffset += sign * (offsetCmd >>> 1);
+          for (let i = 0; i < length; i++) {
+            out[outPos++] = romBytes[sourceRelOffset++];
+          }
+        } else if (action === 3) {
+          const offsetCmd = readBpsVarUint(patchBytes, state);
+          const sign = (offsetCmd & 1) ? -1 : 1;
+          targetRelOffset += sign * (offsetCmd >>> 1);
+          for (let i = 0; i < length; i++) {
+            out[outPos++] = out[targetRelOffset++];
+          }
+        }
+      }
+
+      const targetCrcExpected = readU32LE(patchBytes, patchBytes.length - 8);
+      const targetCrcActual = crc32(out);
+      if (targetCrcExpected !== targetCrcActual) {
+        throw new Error("Patched output failed BPS target CRC32 check.");
+      }
+
+      return out;
+    }
+
+    async function applyXdelta(romBytes, patchBytes) {
+      if (typeof window.applyXdeltaPatch === "function") {
+        return await window.applyXdeltaPatch(romBytes, patchBytes);
+      }
+      throw new Error(
+        "No xdelta3/VCDIFF decoder attached (window.applyXdeltaPatch)."
+      );
+    }
+
+    function downloadBytes(bytes, fileName) {
+      const blob = new Blob([bytes], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    applyBtn.addEventListener("click", async () => {
+      if (!romFile || !patchFile || !detectedFormat) return;
+
+      applyBtn.disabled = true;
+      setStatus(`Applying ${detectedFormat} patch... Please wait.`);
+
+      try {
+        const [romBuf, patchBuf] = await Promise.all([
+          romFile.arrayBuffer(),
+          patchFile.arrayBuffer()
+        ]);
+
+        const romBytes = new Uint8Array(romBuf);
+        const patchBytes = new Uint8Array(patchBuf);
+
+        let patchedBytes;
+        if (detectedFormat === "IPS") {
+          patchedBytes = applyIps(romBytes, patchBytes);
+        } else if (detectedFormat === "BPS") {
+          patchedBytes = applyBps(romBytes, patchBytes);
+        } else if (detectedFormat === "XDELTA") {
+          patchedBytes = await applyXdelta(romBytes, patchBytes);
+        } else {
+          throw new Error("Unsupported patch format.");
+        }
+
+        const dotIndex = romFile.name.lastIndexOf(".");
+        const baseName = dotIndex > 0 ? romFile.name.slice(0, dotIndex) : romFile.name;
+        const ext = dotIndex > 0 ? romFile.name.slice(dotIndex) : ".bin";
+        const outName = `${baseName} (patched)${ext}`;
+
+        downloadBytes(patchedBytes, outName);
+        setStatus(
+          `Done! Saved "${outName}" (${formatSize(patchedBytes.length)}).`,
+          "ok"
+        );
+      } catch (err) {
+        setStatus(`Error: ${err.message || err}`, "err");
+      } finally {
+        updateReadyState();
+      }
+    });
+  </script>
+</body>
+</html>
